@@ -1,0 +1,35 @@
+[
+  {
+    "content": "Our pricing plans include three tiers: Starter ($29/month, up to 2,000 messages), Growth ($99/month, up to 25,000 messages with WhatsApp, Telegram, and LINE integration), and Enterprise (custom SLA, dedicated local GPU deployment, SSO/SOC2 compliance, and CRM bi-directional sync).",
+    "searchable": "Pricing & Plans Guide\nOur pricing plans include three tiers: Starter ($29/month, up to 2,000 messages), Growth ($99/month, up to 25,000 messages with WhatsApp, Telegram, and LINE integration), and Enterprise (custom SLA, dedicated local GPU deployment, SSO/SOC2 compliance, and CRM bi-directional sync).",
+    "metadata": {
+      "doc_id": 1,
+      "title": "Pricing & Plans Guide",
+      "source_type": "markdown",
+      "language": "en",
+      "chunk_index": 0
+    }
+  },
+  {
+    "content": "Annual and monthly subscriptions can be refunded in full within 14 days of initial purchase. To initiate a refund or plan downgrade, provide your order ID (ORD-xxxx) or request a billing specialist.",
+    "searchable": "Refund & Cancellation Policy\nAnnual and monthly subscriptions can be refunded in full within 14 days of initial purchase. To initiate a refund or plan downgrade, provide your order ID (ORD-xxxx) or request a billing specialist.",
+    "metadata": {
+      "doc_id": 2,
+      "title": "Refund & Cancellation Policy",
+      "source_type": "markdown",
+      "language": "en",
+      "chunk_index": 0
+    }
+  },
+  {
+    "content": "Webhooks deliver JSON events over HTTPS with HMAC-SHA256 verification. Supported channels include WhatsApp Business Cloud API, Telegram Bot API, LINE Messaging API, and custom WebChat.",
+    "searchable": "API & Webhook Integration FAQ\nWebhooks deliver JSON events over HTTPS with HMAC-SHA256 verification. Supported channels include WhatsApp Business Cloud API, Telegram Bot API, LINE Messaging API, and custom WebChat.",
+    "metadata": {
+      "doc_id": 3,
+      "title": "API & Webhook Integration FAQ",
+      "source_type": "markdown",
+      "language": "en",
+      "chunk_index": 0
+    }
+  }
+]

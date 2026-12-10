@@ -1,0 +1,45 @@
+{
+  "name": "03 - CRM Follow-Up & Sync Scheduler",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "minutes", "minutesInterval": 15 }]
+        }
+      },
+      "id": "cron-15m",
+      "name": "Every 15 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 240]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.PYTHON_SERVICE_URL || 'http://api:8000' }}/api/v1/crm/followups?due_only=true"
+      },
+      "id": "get-due-followups",
+      "name": "Get Due CRM Follow-Ups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 240]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.PYTHON_SERVICE_URL || 'http://api:8000' }}/api/v1/crm/sync-logs"
+      },
+      "id": "get-crm-logs",
+      "name": "Check CRM Sync Audit Logs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 240]
+    }
+  ],
+  "connections": {
+    "Every 15 Minutes": { "main": [[{ "node": "Get Due CRM Follow-Ups", "type": "main", "index": 0 }]] },
+    "Get Due CRM Follow-Ups": { "main": [[{ "node": "Check CRM Sync Audit Logs", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

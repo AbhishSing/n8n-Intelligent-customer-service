@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: intelligent-cs
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cs-config
+  namespace: intelligent-cs
+data:
+  APP_ENV: "production"
+  QUEUE_BACKEND: "redis"
+  LLM_BACKEND: "vllm"
+  LLM_BASE_URL: "http://vllm-service:8001"
+  LLM_MODEL: "Qwen/Qwen2.5-7B-Instruct-AWQ"
+  VECTOR_STORE_BACKEND: "qdrant"
+  QDRANT_URL: "http://qdrant-service:6333"
+  INTENT_ESCALATION_THRESHOLD: "70.0"
+  SLA_TARGET_SECONDS: "5.0"

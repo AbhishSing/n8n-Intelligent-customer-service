@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>N8N Intelligent Customer Service Console</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.15); color: var(--ok); border-color: rgba(34, 197, 94, 0.35); }
+    .badge.warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
+    .badge.danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 24px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    main { padding: 20px 24px; max-width: 1360px; margin: 0 auto; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    @media (max-width: 960px) { .grid-2, .grid-4 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; color: #f8fafc; }
+    .kpi { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+    }
+    button.primary {
+      margin-top: 12px;
+      padding: 9px 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      border-radius: 7px;
+      color: #0b1220;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button.secondary {
+      padding: 6px 11px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    pre {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .bar-bg { background: var(--panel-2); height: 8px; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; background: var(--accent); }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>N8N Intelligent Customer Service System</h1>
+      <div class="muted">Multi-Channel RAG • Multi-Language Translation • Intent Priority Scheduler • CRM Sync</div>
+    </div>
+    <div id="healthBadge" class="badge">Connecting...</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('simulator', this)">Channel Simulator</button>
+    <button class="tab-btn" onclick="switchTab('queue', this)">Agents &amp; Priority Queue</button>
+    <button class="tab-btn" onclick="switchTab('kb', this)">RAG Knowledge Base</button>
+    <button class="tab-btn" onclick="switchTab('crm', this)">CRM &amp; Telemetry</button>
+  </nav>
+
+  <main>
+    <div class="grid-4">
+      <div class="card"><div class="muted">Total Processed</div><div id="kpiTotal" class="kpi">0</div></div>
+      <div class="card"><div class="muted">P95 Latency (SLA &lt; 5000ms)</div><div id="kpiLatency" class="kpi">0 ms</div></div>
+      <div class="card"><div class="muted">Queued for Human</div><div id="kpiQueued" class="kpi">0</div></div>
+      <div class="card"><div class="muted">Queue Pending / DLQ</div><div id="kpiDlq" class="kpi">0 / 0</div></div>
+    </div>
+
+    <!-- Tab 1: Simulator -->
+    <section id="tab-simulator" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Simulate Inbound Social Message (via /api/v1/n8n/process)</h2>
+          <label>Platform</label>
+          <select id="simPlatform">
+            <option value="whatsapp">WhatsApp Business API</option>
+            <option value="telegram">Telegram Bot API</option>
+            <option value="line">LINE Messaging API</option>
+            <option value="webchat">WebChat (Extension)</option>
+          </select>
+
+          <label>Customer Platform User ID</label>
+          <input id="simUserId" value="user-1001" />
+
+          <label>Display Name</label>
+          <input id="simName" value="Sofia Martinez" />
+
+          <label>Message Text (Try English, 中文, Español, 日本語)</label>
+          <textarea id="simText" rows="3">What plans and pricing do you offer for WhatsApp?</textarea>
+
+          <div class="preset-row">
+            <button class="secondary" onclick="setPreset('whatsapp', 'What is your refund policy?')">EN Refund FAQ</button>
+            <button class="secondary" onclick="setPreset('telegram', '你好，请问企业版多少钱？需要紧急联系人工客服报价！')">ZH High-Intent Escalation</button>
+            <button class="secondary" onclick="setPreset('line', 'Hola, necesito ayuda urgente con un reembolso y hablar con un agente!')">ES Urgent Refund</button>
+            <button class="secondary" onclick="setPreset('webchat', 'How do webhooks verify signatures?')">EN API FAQ</button>
+          </div>
+
+          <button class="primary" onclick="sendSimulatedMessage()">Send via n8n Pipeline</button>
+        </div>
+
+        <div class="card">
+          <h2>Pipeline Response &amp; Intent Analysis</h2>
+          <div id="simSummary" class="muted">Send a message to inspect translation, RAG citations, intent breakdown, and routing.</div>
+          <div id="intentBars" style="margin: 12px 0;"></div>
+          <label>Localized Reply</label>
+          <pre id="simReply">-</pre>
+          <label>Formatted Platform Outbound Payload + RAG Sources</label>
+          <pre id="simRaw">-</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Agents & Queue -->
+    <section id="tab-queue" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Human Customer Service Agents</h2>
+          <table>
+            <thead><tr><th>Name</th><th>Languages</th><th>Load</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="agentsBody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Intent-Prioritized Escalation Queue</h2>
+          <table>
+            <thead><tr><th>#</th><th>Conv ID</th><th>Platform</th><th>Lang</th><th>Priority Score</th></tr></thead>
+            <tbody id="queueBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" style="margin-top: 18px;">
+        <h2>Recent Conversations</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Customer</th><th>Platform</th><th>Lang</th><th>Intent Score</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="convsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: Knowledge Base -->
+    <section id="tab-kb" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Add Knowledge Base Document</h2>
+          <label>Title</label>
+          <input id="kbTitle" placeholder="e.g., Enterprise SLA Addendum" />
+          <label>Language</label>
+          <input id="kbLang" value="en" />
+          <label>Content (Text / Markdown)</label>
+          <textarea id="kbContent" rows="4" placeholder="Paste policy, product manual, or FAQ text..."></textarea>
+          <button class="primary" onclick="ingestKbText()">Index Text Document</button>
+
+          <hr style="border-color: var(--border); margin: 16px 0;" />
+          <label>Or Upload File (PDF, DOCX, HTML, TXT, MD)</label>
+          <input type="file" id="kbFile" />
+          <button class="secondary" style="margin-top: 8px;" onclick="uploadKbFile()">Upload &amp; Index File</button>
+        </div>
+        <div class="card">
+          <h2>Indexed Documents &amp; Semantic Search</h2>
+          <div style="display:flex; gap:8px;">
+            <input id="kbSearchQuery" placeholder="Test RAG retrieval query..." />
+            <button class="secondary" onclick="searchKb()">Search</button>
+          </div>
+          <pre id="kbSearchResults" style="margin-top:10px; max-height:150px;">Enter a query to inspect top chunks.</pre>
+          <table>
+            <thead><tr><th>ID</th><th>Title</th><th>Type</th><th>Chunks</th><th>Action</th></tr></thead>
+            <tbody id="kbDocsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: CRM & Telemetry -->
+    <section id="tab-crm" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>CRM Customers</h2>
+          <table>
+            <thead><tr><th>ID</th><th>Name / Handle</th><th>Platform</th><th>Lang</th><th>CRM Ext ID</th></tr></thead>
+            <tbody id="crmCustomersBody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Follow-Ups &amp; Sync Audit Log</h2>
+          <table>
+            <thead><tr><th>Customer</th><th>Owner</th><th>Status</th><th>Summary</th></tr></thead>
+            <tbody id="followupsBody"></tbody>
+          </table>
+          <h2 style="margin-top:16px;">Recent CRM Sync Events</h2>
+          <pre id="crmLogsPre">-</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+      refreshAll();
+    }
+
+    function setPreset(platform, text) {
+      document.getElementById('simPlatform').value = platform;
+      document.getElementById('simText').value = text;
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+
+    async function sendSimulatedMessage() {
+      const platform = document.getElementById('simPlatform').value;
+      const userId = document.getElementById('simUserId').value;
+      const name = document.getElementById('simName').value;
+      const text = document.getElementById('simText').value;
+
+      const unified = {
+        platform,
+        platform_user_id: userId,
+        display_name: name,
+        message_type: 'text',
+        text,
+      };
+      const data = await api('/api/v1/n8n/process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform, unified_message: unified }),
+      });
+      const r = data.results[0];
+      document.getElementById('simSummary').innerHTML =
+        `Route: <span class="badge ${r.route_action === 'ai_reply' ? 'ok' : 'warn'}">${r.route_action}</span> ` +
+        `Lang: <span class="badge">${r.detected_language}</span> ` +
+        `Intent: <span class="badge ${r.intent.threshold_exceeded ? 'danger' : 'ok'}">${r.intent.total_score}/100 (${r.intent.intent_label})</span> ` +
+        `Latency: <span class="badge ok">${r.latency.total_ms} ms</span>`;
+
+      document.getElementById('intentBars').innerHTML = [
+        ['Keywords (max 35)', r.intent.keyword_score, 35],
+        ['Sentiment (max 25)', r.intent.sentiment_score, 25],
+        ['Depth (max 20)', r.intent.depth_score, 20],
+        ['Urgency/VIP (max 20)', r.intent.urgency_score, 20],
+      ].map(([label, val, max]) => `
+        <div style="margin-bottom:6px; font-size:12px;">
+          <div style="display:flex; justify-content:space-between;"><span>${label}</span><span>${val}</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, (val/max)*100)}%"></div></div>
+        </div>
+      `).join('');
+
+      document.getElementById('simReply').textContent = r.reply_text;
+      document.getElementById('simRaw').textContent = JSON.stringify({
+        translated_query: r.translated_query,
+        assignment: r.assignment,
+        outbound_payload: r.outbound_payload,
+        rag_sources: r.rag_sources,
+        latency: r.latency,
+      }, null, 2);
+      refreshAll();
+    }
+
+    async function ingestKbText() {
+      const title = document.getElementById('kbTitle').value.trim();
+      const language = document.getElementById('kbLang').value.trim() || 'en';
+      const content = document.getElementById('kbContent').value.trim();
+      if (!title || !content) return alert('Title and content are required.');
+      await api('/api/v1/kb/documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content, language, source_type: 'text' }),
+      });
+      document.getElementById('kbTitle').value = '';
+      document.getElementById('kbContent').value = '';
+      refreshAll();
+    }
+
+    async function uploadKbFile() {
+      const input = document.getElementById('kbFile');
+      if (!input.files.length) return alert('Choose a file first.');
+      const file = input.files[0];
+      const buf = await file.arrayBuffer();
+      let binary = '';
+      const bytes = new Uint8Array(buf);
+      for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+      const content_base64 = btoa(binary);
+      await api('/api/v1/kb/documents/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: file.name, content_base64, language: 'en' }),
+      });
+      input.value = '';
+      refreshAll();
+    }
+
+    async function searchKb() {
+      const query = document.getElementById('kbSearchQuery').value.trim();
+      if (!query) return;
+      const res = await api('/api/v1/kb/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, top_k: 3 }),
+      });
+      document.getElementById('kbSearchResults').textContent = JSON.stringify(res.results, null, 2);
+    }
+
+    async function deleteDoc(id) {
+      await api(`/api/v1/kb/documents/${id}`, { method: 'DELETE' });
+      refreshAll();
+    }
+
+    async function toggleAgent(id, current) {
+      const next = current === 'online' ? 'offline' : 'online';
+      await api(`/api/v1/agents/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: next }),
+      });
+      refreshAll();
+    }
+
+    async function resolveConv(id) {
+      await api(`/api/v1/conversations/${id}/resolve`, { method: 'POST' });
+      refreshAll();
+    }
+
+    async function refreshAll() {
+      try {
+        const [health, summary, agents, queue, convs, docs, customers, followups, logs] = await Promise.all([
+          api('/health'),
+          api('/api/v1/metrics/summary'),
+          api('/api/v1/agents'),
+          api('/api/v1/scheduler/queue'),
+          api('/api/v1/conversations'),
+          api('/api/v1/kb/documents'),
+          api('/api/v1/crm/customers'),
+          api('/api/v1/crm/followups'),
+          api('/api/v1/crm/sync-logs'),
+        ]);
+        const hb = document.getElementById('healthBadge');
+        hb.textContent = `ONLINE • ${health.platforms.join(', ')}`;
+        hb.className = 'badge ok';
+
+        document.getElementById('kpiTotal').textContent = summary.metrics.total_messages;
+        document.getElementById('kpiLatency').textContent = `${summary.metrics.latency_ms.p95} ms`;
+        document.getElementById('kpiQueued').textContent = queue.length;
+        document.getElementById('kpiDlq').textContent = `${summary.queue.pending} / ${summary.queue.failed_dlq}`;
+
+        document.getElementById('agentsBody').innerHTML = agents.map(a => `
+          <tr>
+            <td>${a.name}</td>
+            <td>${(a.languages || []).join(', ')}</td>
+            <td>${a.active_chats}/${a.max_concurrent_chats}</td>
+            <td><span class="badge ${a.status === 'online' ? 'ok' : 'warn'}">${a.status}</span></td>
+            <td><button class="secondary" onclick="toggleAgent(${a.id}, '${a.status}')">Toggle</button></td>
+          </tr>
+        `).join('');
+
+        document.getElementById('queueBody').innerHTML = queue.map(q => `
+          <tr><td>#${q.position}</td><td>${q.conversation_id}</td><td>${q.platform}</td><td>${q.language}</td><td>${q.priority_score}</td></tr>
+        `).join('') || '<tr><td colspan="5" class="muted">No customers waiting in queue.</td></tr>';
+
+        document.getElementById('convsBody').innerHTML = convs.map(c => `
+          <tr>
+            <td>${c.id}</td><td>${c.customer_name}</td><td>${c.platform}</td><td>${c.detected_language}</td>
+            <td>${c.current_intent_score}</td>
+            <td><span class="badge">${c.status}</span></td>
+            <td>${c.status !== 'resolved' ? `<button class="secondary" onclick="resolveConv(${c.id})">Resolve</button>` : '-'}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('kbDocsBody').innerHTML = docs.map(d => `
+          <tr><td>${d.id}</td><td>${d.title}</td><td>${d.source_type}</td><td>${d.chunk_count}</td>
+          <td><button class="secondary" onclick="deleteDoc(${d.id})">Delete</button></td></tr>
+        `).join('');
+
+        document.getElementById('crmCustomersBody').innerHTML = customers.map(c => `
+          <tr><td>${c.id}</td><td>${c.display_name || c.platform_user_id}</td><td>${c.platform}</td><td>${c.preferred_language}</td><td>${c.crm_external_id || '-'}</td></tr>
+        `).join('');
+
+        document.getElementById('followupsBody').innerHTML = followups.map(f => `
+          <tr><td>#${f.customer_id}</td><td>${f.owner}</td><td>${f.status}</td><td>${f.summary}</td></tr>
+        `).join('') || '<tr><td colspan="4" class="muted">No follow-ups recorded.</td></tr>';
+
+        document.getElementById('crmLogsPre').textContent = JSON.stringify(logs.slice(0, 5), null, 2);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>

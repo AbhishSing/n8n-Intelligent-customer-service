@@ -1,0 +1,185 @@
+{
+  "name": "01 - Unified Multi-Channel Inbound & AI Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inbound/whatsapp",
+        "responseMode": "lastNode"
+      },
+      "id": "wh-whatsapp",
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 140]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inbound/telegram",
+        "responseMode": "lastNode"
+      },
+      "id": "wh-telegram",
+      "name": "Telegram Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inbound/line",
+        "responseMode": "lastNode"
+      },
+      "id": "wh-line",
+      "name": "LINE Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 460]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "p-wa", "name": "platform", "value": "whatsapp", "type": "string" },
+            { "id": "b-wa", "name": "raw_payload", "value": "={{ $json.body }}", "type": "object" }
+          ]
+        }
+      },
+      "id": "tag-wa",
+      "name": "Tag WhatsApp",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 140]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "p-tg", "name": "platform", "value": "telegram", "type": "string" },
+            { "id": "b-tg", "name": "raw_payload", "value": "={{ $json.body }}", "type": "object" }
+          ]
+        }
+      },
+      "id": "tag-tg",
+      "name": "Tag Telegram",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "p-ln", "name": "platform", "value": "line", "type": "string" },
+            { "id": "b-ln", "name": "raw_payload", "value": "={{ $json.body }}", "type": "object" }
+          ]
+        }
+      },
+      "id": "tag-ln",
+      "name": "Tag LINE",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 460]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PYTHON_SERVICE_URL || 'http://api:8000' }}/api/v1/n8n/process",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: $json.platform, raw_payload: $json.raw_payload }) }}",
+        "options": { "timeout": 5000 }
+      },
+      "id": "call-python-ai",
+      "name": "Call Python AI & RAG Engine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route_action }}",
+                    "rightValue": "ai_reply",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ]
+              },
+              "outputKey": "ai_reply"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route_action }}",
+                    "rightValue": "assign_human",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ]
+              },
+              "outputKey": "escalate_human"
+            }
+          ]
+        },
+        "options": { "fallbackOutput": "extra" }
+      },
+      "id": "switch-route",
+      "name": "Route by Python Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [940, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PLATFORM_SEND_GATEWAY_URL || 'http://api:8000/api/v1/n8n/dispatch-ack' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.outbound_payload) }}"
+      },
+      "id": "send-platform-reply",
+      "name": "Dispatch Platform Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.N8N_BASE_URL || 'http://n8n:5678' }}/webhook/internal/human-handoff",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "trigger-handoff-wf",
+      "name": "Trigger Human Handoff Workflow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 400]
+    }
+  ],
+  "connections": {
+    "WhatsApp Webhook": { "main": [[{ "node": "Tag WhatsApp", "type": "main", "index": 0 }]] },
+    "Telegram Webhook": { "main": [[{ "node": "Tag Telegram", "type": "main", "index": 0 }]] },
+    "LINE Webhook": { "main": [[{ "node": "Tag LINE", "type": "main", "index": 0 }]] },
+    "Tag WhatsApp": { "main": [[{ "node": "Call Python AI & RAG Engine", "type": "main", "index": 0 }]] },
+    "Tag Telegram": { "main": [[{ "node": "Call Python AI & RAG Engine", "type": "main", "index": 0 }]] },
+    "Tag LINE": { "main": [[{ "node": "Call Python AI & RAG Engine", "type": "main", "index": 0 }]] },
+    "Call Python AI & RAG Engine": { "main": [[{ "node": "Route by Python Decision", "type": "main", "index": 0 }]] },
+    "Route by Python Decision": {
+      "main": [
+        [{ "node": "Dispatch Platform Reply", "type": "main", "index": 0 }],
+        [{ "node": "Trigger Human Handoff Workflow", "type": "main", "index": 0 }],
+        [{ "node": "Trigger Human Handoff Workflow", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

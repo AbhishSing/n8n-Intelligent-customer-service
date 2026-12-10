@@ -1,0 +1,76 @@
+{
+  "name": "02 - Human Agent Handoff & Priority Queue Notifier",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "internal/human-handoff",
+        "responseMode": "onReceived"
+      },
+      "id": "wh-handoff",
+      "name": "Handoff Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.route_action }}",
+              "rightValue": "assign_human",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ]
+        }
+      },
+      "id": "if-assigned",
+      "name": "Agent Immediately Assigned?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [460, 260]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.PYTHON_SERVICE_URL || 'http://api:8000' }}/api/v1/scheduler/queue"
+      },
+      "id": "fetch-queue",
+      "name": "Fetch Priority Queue Snapshot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 360]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "msg-notify",
+              "name": "agent_alert",
+              "value": "={{ 'Assigned to ' + ($json.results?.[0]?.assignment?.agent_name || 'agent') + ' | Intent Score: ' + ($json.results?.[0]?.intent?.total_score || 0) }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "format-alert",
+      "name": "Format Agent Notification",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [700, 160]
+    }
+  ],
+  "connections": {
+    "Handoff Webhook": { "main": [[{ "node": "Agent Immediately Assigned?", "type": "main", "index": 0 }]] },
+    "Agent Immediately Assigned?": {
+      "main": [
+        [{ "node": "Format Agent Notification", "type": "main", "index": 0 }],
+        [{ "node": "Fetch Priority Queue Snapshot", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

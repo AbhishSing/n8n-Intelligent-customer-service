@@ -1,0 +1,9 @@
+[project]
+name = "n8n-intelligent-customer-service"
+version = "1.0.0"
+description = "Multi-channel intelligent customer service system orchestrated by n8n with Python, LangChain RAG, local AI models, CRM integration, and intent-based priority scheduling."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

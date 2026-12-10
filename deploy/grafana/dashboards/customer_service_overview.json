@@ -1,0 +1,30 @@
+{
+  "title": "N8N Intelligent Customer Service - SLA & Load Overview",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Processed Messages by Platform",
+      "type": "timeseries",
+      "targets": [{ "expr": "rate(cs_messages_total[1m])", "legendFormat": "{{platform}} - {{action}}" }]
+    },
+    {
+      "id": 2,
+      "title": "P95 End-to-End Latency (Target < 5000ms)",
+      "type": "gauge",
+      "targets": [{ "expr": "cs_latency_p95_ms" }]
+    },
+    {
+      "id": 3,
+      "title": "SLA Breaches (> 5s)",
+      "type": "stat",
+      "targets": [{ "expr": "cs_sla_breaches_total" }]
+    },
+    {
+      "id": 4,
+      "title": "Active Concurrent Inference Requests",
+      "type": "timeseries",
+      "targets": [{ "expr": "cs_active_inflight" }]
+    }
+  ]
+}
